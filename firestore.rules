@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Allow anyone to read course content (courses, modules, lessons)
+    match /courses/{courseId} {
+      allow read: if true;
+      allow write: if false; // Only admins should write course content
+      
+      match /modules/{moduleId} {
+        allow read: if true;
+        allow write: if false;
+        
+        match /lessons/{lessonId} {
+          allow read: if true;
+          allow write: if false;
+        }
+      }
+    }
+    
+    // User documents - users can only access their own data
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // User progress tracking
+      match /progress/{progressId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      // User quiz results
+      match /quizResults/{quizId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    // Deny access to all other documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
